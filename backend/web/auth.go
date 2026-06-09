@@ -153,6 +153,8 @@ func Auth(r *gin.Engine, timeout int) *jwt.GinJWTMiddleware {
 	})
 	r.POST("/auth/login", authMiddleware.LoginHandler)
 	r.POST("/auth/register", updateUser)
+	r.GET("/auth/feishu/login", FeishuLogin)
+	r.GET("/auth/feishu/callback", FeishuCallback)
 	authO := r.Group("/auth")
 	authO.Use(authMiddleware.MiddlewareFunc())
 	{

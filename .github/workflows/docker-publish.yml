@@ -12,7 +12,7 @@ on:
 
 env:
   # github.repository as <account>/<repo>
-  IMAGE_NAME: jrohy/trojan
+  IMAGE_NAME: your-dockerhub-user/trojan-manager
 
 
 jobs:
@@ -47,7 +47,7 @@ jobs:
         uses: docker/build-push-action@v2
         with:
           context: .
-          file: ./asset/Dockerfile
+          file: ./backend/asset/Dockerfile
           platforms: linux/amd64,linux/arm64/v8
           push: true
           tags: |

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>订阅 - {{ user.username }}</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: #f5f6f8;
+            margin: 0;
+            padding: 24px 16px;
+            color: #1f2329;
+        }
+        .card {
+            max-width: 480px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 4px 20px rgba(0,0,0,.06);
+            padding: 24px;
+        }
+        h1 { font-size: 20px; margin: 0 0 4px; }
+        .sub { color: #8a8f99; font-size: 13px; margin-bottom: 20px; }
+        .info { font-size: 14px; line-height: 1.9; color: #4a4f57; }
+        .info b { color: #1f2329; font-weight: 600; }
+        .status {
+            display: inline-block; padding: 2px 10px; border-radius: 20px;
+            font-size: 12px; font-weight: 600; color: #fff;
+        }
+        .active { background: #2ea043; }
+        .limited { background: #f44336; }
+        .expired { background: #ff9800; }
+        .disabled { background: #9e9e9e; }
+        .btns { margin-top: 22px; display: flex; flex-direction: column; gap: 10px; }
+        .btn {
+            display: flex; align-items: center; justify-content: center;
+            height: 48px; border-radius: 10px; border: none; cursor: pointer;
+            font-size: 15px; font-weight: 600; text-decoration: none;
+            transition: opacity .15s;
+        }
+        .btn:active { opacity: .7; }
+        .btn-primary { background: #3b6cff; color: #fff; }
+        .btn-second { background: #eef1f6; color: #1f2329; }
+        .btn-ghost { background: #fff; color: #3b6cff; border: 1px solid #d4dcf0; }
+        .row { display: flex; gap: 8px; margin-top: 18px; }
+        .row input {
+            flex: 1; height: 40px; padding: 0 12px; border: 1px solid #e1e4ea;
+            border-radius: 8px; font-size: 13px; color: #4a4f57; background: #fafbfc;
+        }
+        .row button {
+            height: 40px; padding: 0 14px; border: none; border-radius: 8px;
+            background: #eef1f6; color: #1f2329; font-size: 13px; cursor: pointer; font-weight: 600;
+        }
+        .tip { margin-top: 14px; font-size: 12px; color: #8a8f99; line-height: 1.6; }
+        .qr-popup {
+            position: fixed; inset: 0; background: rgba(0,0,0,.5);
+            display: none; align-items: center; justify-content: center; z-index: 9999;
+        }
+        .qr-box { background: #fff; padding: 20px; border-radius: 12px; text-align: center; }
+        .qr-box button { margin-top: 14px; padding: 6px 18px; border: none; border-radius: 8px; background: #eef1f6; cursor: pointer; }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h1>{{ user.username }}</h1>
+        <p class="sub">代理订阅</p>
+
+        <div class="info">
+            <div>状态：<span class="status {{ user.status.value }}">{{ user.status.value }}</span></div>
+            <div>流量上限：<b>{% if not user.data_limit %}无限制{% else %}{{ user.data_limit | bytesformat }}{% endif %}</b></div>
+            <div>已用流量：<b>{{ user.used_traffic | bytesformat }}</b></div>
+            <div>到期时间：<b>
+                {% if not user.expire %}永久{% else %}
+                {% set current_timestamp = now().timestamp() %}
+                {% set remaining_days = ((user.expire - current_timestamp) // (24 * 3600)) %}
+                {{ user.expire | datetime }}（剩 {{ remaining_days | int }} 天）
+                {% endif %}</b></div>
+        </div>
+
+        <div class="btns">
+            <a class="btn btn-primary" id="importClash" href="#">一键导入 Clash Verge</a>
+            <a class="btn btn-second" id="importMeta" href="#">导入 Clash / Mihomo（备用）</a>
+            <button class="btn btn-ghost" id="qrBtn">显示二维码（手机扫描）</button>
+        </div>
+
+        <div class="row">
+            <input type="text" id="subUrl" readonly>
+            <button id="copyBtn">复制</button>
+        </div>
+
+        <p class="tip">
+            点「一键导入」会自动唤起 Clash Verge 并写入节点与分流规则。<br>
+            若浏览器拦截，请用「复制」拿到链接后在 Clash Verge 里手动导入。
+        </p>
+    </div>
+
+    <div class="qr-popup" id="qrPopup">
+        <div class="qr-box">
+            <div id="qrContainer"></div>
+            <button onclick="document.getElementById('qrPopup').style.display='none'">关闭</button>
+        </div>
+    </div>
+
+    <script>
+        // 当前页面地址即为订阅链接本身
+        var subUrl = window.location.href.split('#')[0];
+        document.getElementById('subUrl').value = subUrl;
+        var enc = encodeURIComponent(subUrl);
+        var name = encodeURIComponent('{{ user.username }}');
+
+        // Clash Verge / Clash 通用深链
+        document.getElementById('importClash').href = 'clash://install-config?url=' + enc + '&name=' + name;
+        document.getElementById('importMeta').href = 'clash-meta://install-config?url=' + enc + '&name=' + name;
+
+        document.getElementById('copyBtn').onclick = function () {
+            var inp = document.getElementById('subUrl');
+            inp.select();
+            document.execCommand('copy');
+            this.textContent = '已复制';
+            var b = this;
+            setTimeout(function () { b.textContent = '复制'; }, 1500);
+        };
+
+        document.getElementById('qrBtn').onclick = function () {
+            var c = document.getElementById('qrContainer');
+            c.innerHTML = '';
+            new QRCode(c, { text: subUrl, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.L });
+            document.getElementById('qrPopup').style.display = 'flex';
+        };
+    </script>
+</body>
+
+</html>

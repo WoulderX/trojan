@@ -1,2 +1,44 @@
-.vscode
-.idea
+# IDE / local agent state
+.vscode/
+.idea/
+.claude/
+.codex/
+.agents/
+.DS_Store
+
+# Build outputs / binaries
+result/
+backend/result/
+trojan-linux-*
+trojan-feishu-*
+*.dgst
+*.log
+
+# Runtime secrets / certificates
+*.key
+*.pem
+*.crt
+*.csr
+*.p12
+*.pfx
+*.env
+*.env.*
+!.env.example
+*.sqlite
+*.db
+*.ldb
+*.sst
+clash-fast.evolvent.co.ssl/
+*.ssl/
+
+# Local generated embed copy
+# Keep this directory in releases, but it is generated from frontend/templates.
+# Uncomment the next line if you prefer not to track generated backend embeds.
+backend/web/templates/
+
+# Dependencies / caches
+node_modules/
+.cache/
+dist/
+build/
+coverage/
